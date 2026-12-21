@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM-101 · Learn</title>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/vendor/katex/katex.min.css">
+<script type="importmap">{"imports":{"three":"./assets/vendor/three/three.module.js","three/addons/":"./assets/vendor/three/jsm/"}}</script>
+<script src="assets/vendor/katex/katex.min.js"></script>
+<script src="assets/vendor/katex/auto-render.min.js"></script>
+<script>document.documentElement.dataset.theme=localStorage.getItem('llm101.theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')</script>
+</head>
+<body>
+<button id="open" class="icon-btn" title="Show sidebar" aria-label="Show sidebar">☰</button>
+<aside id="side">
+  <div class="side-top">
+    <a class="brand" href="#/"><span class="logo">∑</span><span><b>LLM-101</b><small>AI engineer roadmap</small></span></a>
+    <button id="close" class="icon-btn" title="Hide sidebar" aria-label="Hide sidebar">«</button>
+  </div>
+  <nav id="nav"></nav>
+  <button id="theme" class="ghost" title="Toggle theme">◐ Theme</button>
+</aside>
+<main id="main"></main>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>
