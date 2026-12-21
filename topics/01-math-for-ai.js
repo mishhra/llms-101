@@ -32,6 +32,18 @@ for each batch of text in the dataset:
     grads = backpropagate(loss)                # chain rule, gradient of the loss    (section 3)
     weights = weights - learning_rate * grads  # gradient descent                    (section 6)
 ~~~`},
+    {h:'Going deeper: generation is the same step in a loop', html:R`
+      <p>Everything above describes <i>one</i> prediction. To produce a whole reply, the model feeds its own output back in — this is called <b>autoregressive</b> generation:</p>
+      ~~~pseudo
+tokens = tokenize(prompt)
+repeat until end-of-text or max length:
+    probs = model(tokens)             # one probability per vocabulary token
+    next  = sample(probs)             # pick one (section 4)
+    tokens = tokens + [next]          # the output becomes part of the next input
+return detokenize(tokens)
+~~~
+      <p><b>Why is "predict the next token" enough to get useful behaviour?</b> To predict text well across the internet's worth of writing, a model has to pick up grammar, facts, code syntax and patterns of reasoning, because all of them make the next word more predictable. Scale matters: GPT-3 had 175 billion parameters and was trained on roughly 300 billion tokens; every one of those tokens was a "predict the next one, then correct yourself" exercise.</p>
+      <div class="callout"><b>Keep in mind:</b> the model is trained to be <i>probable</i>, not <i>true</i>. That single fact explains hallucinations and why later topics (post-training, RAG, evals) exist.</div>`},
    ],
    terms:[
     ['Model','A function with adjustable numbers inside. Same code, different numbers = different behaviour.'],
@@ -46,6 +58,7 @@ for each batch of text in the dataset:
     'An LLM predicts a probability for every possible next token — nothing more mysterious than that.',
     'Math appears as: vectors (represent), matrices (transform), probability (output), loss (score), calculus (direction to improve), optimisation (take the step).',
     'Training = a loop of predict → score → find direction → nudge, repeated at enormous scale.'],
+   links:[['3Blue1Brown — But what is a neural network?','https://www.3blue1brown.com/lessons/neural-networks'],['Andrej Karpathy — Intro to Large Language Models (video)','https://www.youtube.com/watch?v=zjkBMFhNj_g']],
    check:[
     ['A model gives the correct next token probability 0.25. Compute the loss $-\\ln p$.', R`<p>$-\ln 0.25 = \ln 4 \approx 1.386$.</p><p>Sanity check against the example above: 0.55 → 0.60, 0.05 → 3.0. Lower probability on the right answer → bigger loss, and 0.25 sits in between. ✓</p>`],
     ['In your own words: what is the difference between training and inference?', R`<p><b>Training</b> changes the model's parameters to reduce loss (needs the correct answers and gradients). <b>Inference</b> keeps parameters frozen and just runs the forward pass to produce probabilities, then picks/samples a token.</p>`]]},
@@ -289,7 +302,25 @@ print(np.linalg.svd(A)[1].round(3))   # singular values
 1
 [9.165 0.    0.   ]
 ~~~
-      <div class="callout"><b>In LLMs:</b> <b>LoRA</b> fine-tuning. Instead of updating all $4096\times4096=16{,}777{,}216$ weights, learn a low-rank change $BA$ with $B$ of shape $4096\times8$ and $A$ of shape $8\times4096$: only $2\cdot4096\cdot8=65{,}536$ numbers, i.e. <b>0.39%</b> of the original.</div>`}
+      <div class="callout"><b>In LLMs:</b> <b>LoRA</b> fine-tuning. Instead of updating all $4096\times4096=16{,}777{,}216$ weights, learn a low-rank change $BA$ with $B$ of shape $4096\times8$ and $A$ of shape $8\times4096$: only $2\cdot4096\cdot8=65{,}536$ numbers, i.e. <b>0.39%</b> of the original.</div>`},
+    {kind:'example', h:'Going deeper: why layers need a non-linear step', html:R`
+      <p>Stacking matrices alone gains nothing: applying $A$ then $B$ is the same as applying the single matrix $BA$. Take $A=\begin{bmatrix}1&1\\0&1\end{bmatrix}$, $B=\begin{bmatrix}2&0\\0&1\end{bmatrix}$, $\mathbf{x}=[1,2]$. Then $B(A\mathbf{x})=B[3,2]=[6,2]$, and $BA=\begin{bmatrix}2&2\\0&1\end{bmatrix}$ gives $(BA)\mathbf{x}=[6,2]$ — identical. A hundred linear layers collapse into one.</p>
+      <p>The fix is a cheap bend between layers, e.g. <b>ReLU</b>: $\text{ReLU}(z)=\max(0,z)$ applied to each entry (negatives become 0). With $W_1=\begin{bmatrix}1&-2\\0&1\end{bmatrix}$, $W_2=\begin{bmatrix}1&1\\1&0\end{bmatrix}$ and the same $\mathbf{x}=[1,2]$:</p>
+      <table><tr><th></th><th>step by step</th><th>result</th></tr>
+      <tr><td>no ReLU</td><td>$W_1\mathbf{x}=[-3,2]$, then $W_2[-3,2]$</td><td>$[-1,-3]$</td></tr>
+      <tr><td>with ReLU</td><td>$W_1\mathbf{x}=[-3,2]\to[0,2]$, then $W_2[0,2]$</td><td>$[2,0]$</td></tr></table>
+      <p>Different answers: the bend lets the network carve out curved, conditional behaviour that no single matrix can. This "matrix → bend → matrix → bend" pattern is the whole of a basic neural network.</p>
+      ~~~python
+W1 = np.array([[1, -2], [0, 1]]);  W2 = np.array([[1, 1], [1, 0]])
+x = np.array([1, 2])
+h = W1 @ x                      # [-3, 2]
+print(W2 @ h)                   # without ReLU
+print(W2 @ np.maximum(h, 0))    # with ReLU
+~~~
+      ~~~out
+[-1 -3]
+[2 0]
+~~~`},
    ],
    terms:[
     ['Matrix','Grid of numbers; as a function, it transforms vectors.'],
@@ -304,6 +335,7 @@ print(np.linalg.svd(A)[1].round(3))   # singular values
     'A neural-network layer is $W\\mathbf{x}+\\mathbf{b}$; GPUs do whole batches as one matrix multiplication.',
     'Check shapes first: $(m\\times n)(n\\times p)=(m\\times p)$.',
     'det = 0 ⇒ information destroyed; eigenvectors = untouched directions; SVD/low rank = compression (LoRA).'],
+   links:[['3Blue1Brown — Linear transformations','https://www.3blue1brown.com/lessons/linear-transformations'],['3Blue1Brown — Determinant','https://www.3blue1brown.com/lessons/determinant'],['3Blue1Brown — Eigenvectors and eigenvalues','https://www.3blue1brown.com/lessons/eigenvalues'],['LoRA paper','https://arxiv.org/abs/2106.09685']],
    check:[
     ['Compute $\\begin{bmatrix}2&0\\\\1&3\\end{bmatrix}\\begin{bmatrix}4\\\\1\\end{bmatrix}$.', R`<p>Row 1: $2\cdot4+0\cdot1=8$. Row 2: $1\cdot4+3\cdot1=7$. Result: $\begin{bmatrix}8\\7\end{bmatrix}$.</p><p>Column view check: $4\begin{bmatrix}2\\1\end{bmatrix}+1\begin{bmatrix}0\\3\end{bmatrix}=\begin{bmatrix}8\\4\end{bmatrix}+\begin{bmatrix}0\\3\end{bmatrix}=\begin{bmatrix}8\\7\end{bmatrix}$ ✓.</p>`],
     ['Can you multiply a $(5\\times3)$ matrix by a $(4\\times2)$ matrix? If not, what would fix it?', R`<p>No — the inner dimensions (3 and 4) differ. Reversing the order fails too: $(4\times2)(5\times3)$ needs $2=5$. To multiply, the second matrix needs 3 rows, e.g. $(3\times2)$, giving a $(5\times2)$ result.</p>`],
@@ -379,7 +411,11 @@ print(L, dL_dw, dL_db)
 9.0 -18.0 -6.0
 ~~~
       <p>Libraries do this for you automatically ("autograd"): in PyTorch you write the forward pass, call <code>loss.backward()</code>, and read <code>w.grad</code>. A <b>Jacobian</b> is the generalisation to functions with several outputs: a matrix of all slopes, e.g. $f(x,y)=(x+y,\,xy)$ has $J=\begin{bmatrix}1&1\\y&x\end{bmatrix}$.</p>`}
-    ,{lab:'backprop'}
+    ,{lab:'backprop'},
+    {h:'Going deeper: why backprop, not just trying nudges?', html:R`
+      <p>You could estimate each weight's slope numerically: nudge the weight by a tiny $h$, rerun the model, see how the loss moved (the $(f(x+h)-f(x-h))/2h$ trick). That costs <b>two full forward passes per weight</b>. For a model with one billion weights that is two billion forward passes <i>for a single training step</i>.</p>
+      <p>Backpropagation reuses the intermediate values from one forward pass and walks the graph backwards once, producing the slope for <b>every</b> weight in roughly the cost of two forward passes. That difference — a billion-fold — is why deep learning is feasible at all. The numerical check is still useful as a <i>test</i> of your gradients on a tiny model (it's what you'll do in the project).</p>
+      <div class="callout"><b>Debugging habit:</b> if your hand-derived gradient and the numerical slope disagree by more than a tiny amount, one of them is wrong — almost always the hand-derived one.</div>`},
    ],
    terms:[
     ['Derivative','Instantaneous rate of change; slope of the tangent.'],
@@ -392,6 +428,7 @@ print(L, dL_dw, dL_db)
     'The gradient says how each parameter affects the loss; step opposite to it to improve.',
     'Chain rule ⇒ backprop: multiply local derivatives along the path.',
     'You can always sanity-check a derivative numerically with $(f(x+h)-f(x-h))/2h$.'],
+   links:[['3Blue1Brown — Derivatives','https://www.3blue1brown.com/lessons/derivatives'],['3Blue1Brown — Chain rule','https://www.3blue1brown.com/lessons/chain-rule-and-product-rule'],['3Blue1Brown — Backpropagation calculus','https://www.3blue1brown.com/lessons/backpropagation-calculus'],['Karpathy — micrograd (backprop in ~100 lines)','https://github.com/karpathy/micrograd']],
    check:[
     ['Differentiate $\\sin(x^2)$ and evaluate the derivative at $x=0$.', R`<p>Chain rule: $\cos(x^2)\cdot2x$. At $x=0$: $\cos(0)\cdot0=\mathbf0$ — the curve is flat there.</p>`],
     ['For $f(x,y)=x^2+3y^2$, find $\\nabla f$ at $(2,-1)$. Which way do you step to reduce $f$?', R`<p>$\nabla f=(2x,\,6y)=(4,\,-6)$. Step along $-\nabla f=(-4,\,+6)$: decrease $x$, increase $y$ (both move toward 0, the minimum).</p>`],
@@ -467,7 +504,21 @@ vocab = ["mat", "sofa", "roof", "moon"]
 probs = [0.55, 0.25, 0.15, 0.05]
 token = rng.choice(vocab, p=probs)   # weighted random pick
 ~~~
-      <p>These knobs (<code>temperature</code>, <code>top_p</code>, <code>top_k</code>) are exactly the settings you will see in LLM APIs.</p>`}
+      <p>These knobs (<code>temperature</code>, <code>top_p</code>, <code>top_k</code>) are exactly the settings you will see in LLM APIs.</p>`},
+    {kind:'example', h:'Going deeper: top-k and top-p, with numbers', html:R`
+      <p>Why not always take the most likely token (greedy)? It gets repetitive and dull; and always sampling from the full distribution occasionally picks very unlikely junk. Truncating the tail is the compromise. Probabilities for five candidate tokens: $[0.50,\,0.30,\,0.10,\,0.06,\,0.04]$.</p>
+      <ul><li><b>Top-k = 2</b>: keep the two best, $[0.5,0.3]$, and renormalise by their sum 0.8 → $[0.625,\,0.375]$.</li>
+      <li><b>Top-p = 0.9</b>: keep the smallest group whose probabilities sum to at least 0.9: $0.5+0.3+0.1=0.9$ → three tokens; renormalise by 0.9 → $[0.556,\,0.333,\,0.111]$.</li></ul>
+      <p>Top-p adapts: when the model is confident (one token has 0.95) it keeps only that token; when unsure it keeps many. Top-k always keeps exactly $k$.</p>
+      ~~~python
+p = np.array([0.50, 0.30, 0.10, 0.06, 0.04])
+topk = p[:2] / p[:2].sum()
+topp = p[:3] / p[:3].sum()
+print(topk.round(3), topp.round(3))
+~~~
+      ~~~out
+[0.625 0.375] [0.556 0.333 0.111]
+~~~`},
    ],
    terms:[
     ['Probability','Number in [0,1]; all outcomes sum to 1.'],
@@ -483,6 +534,7 @@ token = rng.choice(vocab, p=probs)   # weighted random pick
     'Bayes: always consider how common the thing was to begin with (the prior).',
     'Softmax turns arbitrary scores into a distribution; temperature controls randomness.',
     'Sampling strategies (greedy, top-k, top-p) all act on that distribution.'],
+   links:[['3Blue1Brown — Bayes theorem','https://www.3blue1brown.com/lessons/bayes-theorem'],['Seeing Theory (interactive probability)','https://seeing-theory.brown.edu/'],['Wikipedia — Softmax function','https://en.wikipedia.org/wiki/Softmax_function']],
    check:[
     ['Two independent events have probabilities 0.3 and 0.5. What is the chance both happen?', R`<p>Independent ⇒ multiply: $0.3\times0.5=\mathbf{0.15}$.</p>`],
     ['Disease prevalence 2%, sensitivity 95%, false-positive rate 5%. Estimate $P(\\text{sick}\\mid\\text{positive})$ using 1000 people.', R`<p>Sick: 20 → $0.95\cdot20=19$ positive. Healthy: 980 → $0.05\cdot980=49$ positive. Positives: $19+49=68$. $P=19/68\approx\mathbf{28\%}$. Better than the 9% example because the disease is more common (higher prior).</p>`],
@@ -539,7 +591,12 @@ print(cross_entropy([1, 0, 0], [0.6, 0.3, 0.1]))
       <p>It is $\ge0$, equals 0 only when $q=p$, and is <b>not symmetric</b> ($D_{KL}(p\Vert q)\ne D_{KL}(q\Vert p)$). <b>Worked:</b> $p=[0.5,0.5]$, $q=[0.9,0.1]$: $H(p,q)=0.5(0.152)+0.5(3.322)=1.737$; $H(p)=1$; so KL $=0.737$ bits. Since $H(p)$ is fixed by the data, minimising cross-entropy and minimising KL are the same job. KL is also used in RLHF to stop a fine-tuned model drifting too far from its original.</p>
       <p><b>Perplexity</b> turns the loss into an intuitive number: $\text{PPL}=2^{H(p,q)}$ (or $e^{\text{loss in nats}}$). It means "the model is as uncertain as if choosing uniformly among PPL equally likely tokens". Lower is better.</p>
       <p><b>Worked:</b> a model assigns the correct tokens in a 3-token text probabilities $0.5,\,0.25,\,0.125$. Surprises: 1, 2, 3 bits; mean $=2$ bits; perplexity $=2^2=\mathbf4$.</p>`},
-    {lab:'ent'}
+    {lab:'ent'},
+    {h:'Going deeper: reading loss numbers, and why not accuracy?', html:R`
+      <p><b>Loss ↔ perplexity cheat sheet</b> (natural log, so PPL $=e^{\text{loss}}$):</p>
+      <table><tr><th>average loss (nats)</th><th>perplexity</th><th>reads as</th></tr>
+      <tr><td>1.0</td><td>2.72</td><td>choosing between ~3 tokens</td></tr><tr><td>2.0</td><td>7.39</td><td>~7 tokens</td></tr><tr><td>3.0</td><td>20.1</td><td>~20 tokens</td></tr></table>
+      <p><b>Why train on cross-entropy instead of "accuracy" (was the top guess right?)</b> Accuracy only changes when the top choice flips, so most small improvements are invisible to it, and it has no useful slope to follow. Cross-entropy responds to every bit of progress. Two models that are both wrong on a token: one gave the right answer probability 0.4, the other 0.01. Accuracy scores both 0. Cross-entropy gives $-\ln0.4=0.916$ vs $-\ln0.01=4.605$, rewarding the better one fivefold and giving gradient descent a direction to follow.</p>`},
    ],
    terms:[
     ['Surprise','$-\\log p$: rarer ⇒ more surprising.'],
@@ -552,6 +609,7 @@ print(cross_entropy([1, 0, 0], [0.6, 0.3, 0.1]))
     'LLM training loss = $-\\ln$ (probability assigned to the true next token), averaged over text.',
     'Minimising it = maximum likelihood = making real text more probable under the model.',
     'Logs turn products into sums (numerical stability); perplexity is just the loss made intuitive.'],
+   links:[['Chris Olah — Visual Information Theory','https://colah.github.io/posts/2015-09-Visual-Information/'],['Wikipedia — Kullback–Leibler divergence','https://en.wikipedia.org/wiki/Kullback%E2%80%93Leibler_divergence'],['Wikipedia — Perplexity','https://en.wikipedia.org/wiki/Perplexity']],
    check:[
     ['Entropy of a coin with $P(\\text{heads})=0.5$? With $P=1$?', R`<p>Fair: $-(0.5\log_20.5+0.5\log_20.5)=1$ bit. Always heads: $-(1\cdot\log_21+0)=0$ bits (no uncertainty at all).</p>`],
     ['The correct token gets probability 0.125. What is the loss in bits, and what would the perplexity be if that happened on every token?', R`<p>Loss $=-\log_2 0.125=3$ bits. Perplexity $=2^3=\mathbf8$: as uncertain as picking among 8 equally likely tokens.</p>`],
@@ -626,7 +684,18 @@ v = beta2 * v + (1 - beta2) * grad**2       # average squared gradient (size)
 w = w - lr * m / (sqrt(v) + 1e-8)           # per-parameter step size
 ~~~
       <p><b>Convexity:</b> a convex loss (one bowl) has a single minimum, so descent always finds the best answer. Neural-network losses are not convex — they have many valleys and flat saddle points — yet gradient descent with these tricks still finds very good solutions in practice.</p>`},
-    {lab:'gd'}
+    {lab:'gd'},
+    {kind:'example', h:'Going deeper: learning-rate warm-up and decay', html:R`
+      <p>Early in training the gradients are noisy and the weights random, so a big step can wreck things; late in training you want small steps to settle into a minimum. So big runs use a <b>schedule</b>: ramp the learning rate up from 0 (<i>warm-up</i>), then decay it (often following half a cosine wave):</p>
+      ~~~pseudo
+warmup = 1000;  total = 10000;  peak = 3e-4;  floor = 3e-5
+if step < warmup:
+    lr = peak * step / warmup
+else:
+    progress = (step - warmup) / (total - warmup)
+    lr = floor + 0.5 * (peak - floor) * (1 + cos(pi * progress))
+~~~
+      <p><b>Worked:</b> at step 500 (halfway through warm-up) $\text{lr}=3\times10^{-4}\cdot\frac{500}{1000}=1.5\times10^{-4}$. At step 5500, exactly halfway through the decay, $\text{progress}=0.5$ and $\cos(\pi/2)=0$, so $\text{lr}=3\times10^{-5}+0.5\cdot(2.7\times10^{-4})=1.65\times10^{-4}$. By step 10,000 it has glided down to $3\times10^{-5}$.</p>`},
    ],
    terms:[
     ['Loss function','A number scoring how bad the current parameters are.'],
@@ -640,6 +709,7 @@ w = w - lr * m / (sqrt(v) + 1e-8)           # per-parameter step size
     'Training = repeat $w\\leftarrow w-\\eta\\nabla L$ on mini-batches.',
     'Learning rate too small = slow; too large = divergence; real runs use warm-up then decay.',
     'Momentum smooths; Adam adapts each parameter’s step — hence its popularity for Transformers.'],
+   links:[['3Blue1Brown — Gradient descent','https://www.3blue1brown.com/lessons/gradient-descent'],['Distill — Why Momentum Really Works','https://distill.pub/2017/momentum/'],['Sebastian Ruder — Overview of gradient descent optimizers','https://www.ruder.io/optimizing-gradient-descent/'],['Adam paper','https://arxiv.org/abs/1412.6980']],
    check:[
     ['One step of gradient descent on $L(w)=(w-3)^2$ from $w=5$ with $\\eta=0.25$. Where do you land?', R`<p>$L'(w)=2(w-3)=4$. New $w=5-0.25\cdot4=\mathbf4$. (The error went from 2 to 1: factor $1-2\eta=0.5$ ✓.)</p>`],
     ['With $L(w)=(w-3)^2$ and $\\eta=1.1$, what happens and why?', R`<p>Each step multiplies the error by $1-2\eta=-1.2$. Magnitude > 1, so the error grows each step and flips sign: oscillating divergence. Condition for convergence here: $|1-2\eta|<1$, i.e. $0<\eta<1$.</p>`],

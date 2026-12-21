@@ -104,7 +104,7 @@ export function surface3d(host,o){
       pts=pts.slice(-max);tube.geometry.dispose();
       if(pts.length<2){tube.geometry=new THREE.BufferGeometry();fgeo.setDrawRange(0,0);return}
       const v=pts.map(p=>new THREE.Vector3(p.x,p.y+.1,p.z));
-      tube.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v,false,'centripetal'),Math.min(pts.length*2,700),.075,8,false);
+      tube.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v,false,'centripetal'),Math.min(pts.length*2,700),.03,6,false);
       pts.forEach((p,i)=>fgeo.attributes.position.setXYZ(i,p.x,.03,p.z));fgeo.attributes.position.needsUpdate=true;fgeo.setDrawRange(0,pts.length)},
     color:c=>{tube.material.color.set(c);floor.material.color.set(c)}}};
   const dropLine=color=>{const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,1,0)]);const l=new THREE.Line(geo,new THREE.LineDashedMaterial({color,dashSize:.12,gapSize:.1,depthTest:false,transparent:true}));scene.add(l);
