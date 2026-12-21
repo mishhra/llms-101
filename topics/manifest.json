@@ -13,7 +13,8 @@
       "emoji": "🧮",
       "title": "Math for AI",
       "summary": "Vectors, matrices, gradients, probability, information theory and optimisers — the six ideas under every LLM.",
-      "file": "01-math-for-ai.js"
+      "file": "01-math-for-ai.js",
+      "intuition": "01-math-for-ai.intuition.js"
     },
     {
       "id": "classical-ml",
@@ -21,7 +22,8 @@
       "emoji": "📊",
       "title": "Classical machine learning",
       "file": "02-classical-ml.js",
-      "summary": "Supervised learning end to end: splits and leakage, linear and logistic regression, trees and boosting, clustering and PCA, metrics, and the bias-variance trade-off."
+      "summary": "Supervised learning end to end: splits and leakage, linear and logistic regression, trees and boosting, clustering and PCA, metrics, and the bias-variance trade-off.",
+      "intuition": "02-classical-ml.intuition.js"
     },
     {
       "id": "deep-learning",
@@ -29,7 +31,8 @@
       "emoji": "🧠",
       "title": "Deep learning",
       "file": "03-deep-learning.js",
-      "summary": "Neurons to networks: MLPs, backpropagation, autograd, normalisation and regularisation, optimisers, CNNs/RNNs, PyTorch loops and debugging."
+      "summary": "Neurons to networks: MLPs, backpropagation, autograd, normalisation and regularisation, optimisers, CNNs/RNNs, PyTorch loops and debugging.",
+      "intuition": "03-deep-learning.intuition.js"
     },
     {
       "id": "transformers",
@@ -37,7 +40,8 @@
       "emoji": "🔀",
       "title": "Transformers and LLM internals",
       "file": "04-transformers.js",
-      "summary": "How LLMs really work: tokens, embeddings, attention, the Transformer block, pretraining and scaling, decoding, long context and open models."
+      "summary": "How LLMs really work: tokens, embeddings, attention, the Transformer block, pretraining and scaling, decoding, long context and open models.",
+      "intuition": "04-transformers.intuition.js"
     },
     {
       "id": "post-training",

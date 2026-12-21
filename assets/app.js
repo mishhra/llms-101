@@ -7,6 +7,9 @@ const saveProg=p=>localStorage.setItem(PKEY,JSON.stringify(p));
 const redraws=[];
 const cache={};
 let manifest,current=null,spy=null;
+const getMode=()=>localStorage.getItem('llm101.mode')||'deep';
+const pk=meta=>getMode()==='intuition'?meta.id+'~i':meta.id;
+const ck=meta=>pk(meta);
 
 
 /* ---------- content formatting: ~~~lang fenced code, $math$ ---------- */
@@ -39,13 +42,17 @@ async function boot(){
   setSide(saved?saved==='0':innerWidth<900);
   $('#close').onclick=()=>setSide(true);$('#open').onclick=()=>setSide(false);
   document.addEventListener('keydown',e=>{if(e.key==='b'&&(e.metaKey||e.ctrlKey)){e.preventDefault();setSide(!document.body.classList.contains('collapsed'))}});
+  const syncMode=()=>document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===getMode()));
+  syncMode();
+  $('#mode').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(!m||m===getMode())return;localStorage.setItem('llm101.mode',m);syncMode();current=null;route()};
   $('#theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem('llm101.theme',t);redraws.forEach(f=>f())};
   document.addEventListener('click',e=>{const id=e.target.dataset.copy;if(id){navigator.clipboard?.writeText($('#'+id).textContent);e.target.textContent='Copied ✓';setTimeout(()=>e.target.textContent='Copy',1200)}});
   addEventListener('hashchange',route);route();
 }
 async function loadTopic(meta){
-  if(!cache[meta.id])cache[meta.id]=(await import('../topics/'+meta.file)).default;
-  return cache[meta.id];
+  const k=ck(meta),f=getMode()==='intuition'&&meta.intuition?meta.intuition:meta.file;
+  if(!cache[k])cache[k]=(await import('../topics/'+f)).default;
+  return cache[k];
 }
 async function route(){
   const [,tid,sid]=location.hash.split('/');
@@ -55,7 +62,7 @@ async function route(){
   renderNav();
   if(sid)document.getElementById('s-'+sid)?.scrollIntoView();else scrollTo(0,0);
 }
-const pct=(meta,T)=>{const p=prog()[meta.id]||{};return Math.round(T.sections.filter(s=>p[s.id]).length/T.sections.length*100)};
+const pct=(meta,T)=>{const p=prog()[pk(meta)]||{};return Math.round(T.sections.filter(s=>p[s.id]).length/T.sections.length*100)};
 
 function home(){
   redraws.length=0;spy?.disconnect();
@@ -67,10 +74,10 @@ function home(){
 function renderNav(){
   const p=prog();
   $('#nav').innerHTML=manifest.topics.map(t=>{
-    const on=t.id===current,tp=cache[t.id];
+    const on=t.id===current,tp=cache[ck(t)];
     const pc=tp?pct(t,tp):0;
     let h=`<a class="t-item ${on?'active':''} ${t.file?'':'soon'}" href="#/${t.id}"><span class="n">${t.num}</span>${t.title}${t.file?`<span class="pct">${pc}%</span>`:''}</a>`;
-    if(on&&tp)h+=`<div class="sub-nav">${tp.sections.map(s=>`<a href="#/${t.id}/${s.id}" data-sec="${s.id}" class="${(p[t.id]||{})[s.id]?'done':''}"><i></i>${s.title}</a>`).join('')}</div>`;
+    if(on&&tp)h+=`<div class="sub-nav">${tp.sections.map(s=>`<a href="#/${t.id}/${s.id}" data-sec="${s.id}" class="${(p[pk(t)]||{})[s.id]?'done':''}"><i></i>${s.title}</a>`).join('')}</div>`;
     return h}).join('');
 }
 
@@ -84,16 +91,16 @@ function blockHTML(b,i){
 async function showTopic(meta){
   const T=await loadTopic(meta);
   redraws.length=0;spy?.disconnect();
-  const p=prog()[meta.id]||{};
-  $('#main').innerHTML=`<div class="wrap"><div class="eyebrow">Topic ${meta.num}</div><h1>${meta.emoji} ${T.title}</h1><p class="lead">${T.summary}</p>
+  const p=prog()[pk(meta)]||{};
+  $('#main').innerHTML=`<div class="wrap"><div class="eyebrow">Topic ${meta.num} · ${getMode()==='intuition'&&meta.intuition?'Intuition':'Deep dive'}</div><h1>${meta.emoji} ${T.title}</h1><p class="lead">${T.summary}</p>
   <div class="progress"><i id="pbar"></i></div><div class="hint" id="ptxt"></div>
   ${T.sections.map((s,i)=>`<section id="s-${s.id}"><header><span class="num">${i+(T.startAt??1)}</span><h2>${s.title}</h2></header>
     <p class="hook">${s.hook}</p>
     ${s.blocks.map(blockHTML).join('')}
-    ${s.terms?`<div class="terms"><h4>Key terms</h4><dl>${s.terms.map(t=>`<div><dt>${t[0]}</dt><dd>${t[1]}</dd></div>`).join('')}</dl></div>`:''}
+    ${s.terms?`<div class="terms"><h4>${T.termsTitle||'Key terms'}</h4><dl>${s.terms.map(t=>`<div><dt>${t[0]}</dt><dd>${t[1]}</dd></div>`).join('')}</dl></div>`:''}
     ${s.takeaways?`<div class="take"><h4>Takeaways</h4><ul>${s.takeaways.map(t=>`<li>${t}</li>`).join('')}</ul></div>`:''}
     ${s.links?`<p class="more">Further reading · ${s.links.map(l=>`<a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join(' · ')}</p>`:''}
-    ${s.check?`<div class="check"><h4>Self-check — try it on paper first, then open the worked solution</h4>${s.check.map(c=>`<details><summary>${c[0]}</summary><div class="ans">${fmt(c[1])}</div></details>`).join('')}</div>`:''}
+    ${s.check?`<div class="check"><h4>${T.checkTitle||'Self-check — try it on paper first, then open the worked solution'}</h4>${s.check.map(c=>`<details><summary>${c[0]}</summary><div class="ans">${fmt(c[1])}</div></details>`).join('')}</div>`:''}
     <div class="fin"><button class="ghost ${p[s.id]?'done':''}" data-done="${s.id}">${p[s.id]?'✓ Completed':'Mark complete'}</button></div></section>`).join('')}
   ${T.next?`<div class="block next"><h3>🚀 What next?</h3>${fmt(T.next)}</div>`:''}</div>`;
   const main=$('#main');
@@ -103,8 +110,8 @@ async function showTopic(meta){
   });
   math(main);
   main.onclick=e=>{const id=e.target.dataset.done;if(!id)return;
-    const all=prog();all[meta.id]=all[meta.id]||{};all[meta.id][id]=!all[meta.id][id];saveProg(all);
-    e.target.classList.toggle('done',all[meta.id][id]);e.target.textContent=all[meta.id][id]?'✓ Completed':'Mark complete';updateProgress(meta,T);renderNav()};
+    const all=prog(),K=pk(meta);all[K]=all[K]||{};all[K][id]=!all[K][id];saveProg(all);
+    e.target.classList.toggle('done',all[K][id]);e.target.textContent=all[K][id]?'✓ Completed':'Mark complete';updateProgress(meta,T);renderNav()};
   updateProgress(meta,T);
   spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)document.querySelectorAll('.sub-nav a').forEach(a=>a.classList.toggle('on','s-'+a.dataset.sec===e.target.id))}),{rootMargin:'-20% 0px -70% 0px'});
   main.querySelectorAll('section').forEach(s=>spy.observe(s));
