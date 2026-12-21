@@ -33,16 +33,16 @@ export function surface3d(host,o){
 
   const group=new THREE.Group();scene.add(group);
   let mesh,wire,grid;
-  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:0,side:THREE.DoubleSide,transparent:true,opacity:.88});
-  const wmat=new THREE.MeshBasicMaterial({wireframe:true,transparent:true,opacity:.16});
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:0,side:THREE.DoubleSide,transparent:true,opacity:.96});
+  const wmat=new THREE.MeshBasicMaterial({wireframe:true,transparent:true,opacity:.22});
   function fill(geo,n){
     const pos=geo.attributes.position,uv=geo.attributes.uv,col=new Float32Array(pos.count*3);
-    const c=palette(),lo=new THREE.Color(c.acc),mid=new THREE.Color(c.org),hi=new THREE.Color(c.red),tmp=new THREE.Color();
+    const c=palette(),lo=new THREE.Color(css('--line')),hi=new THREE.Color(css('--mut')),tmp=new THREE.Color();
     for(let i=0;i<pos.count;i++){
       const u=uv.getX(i), v=uv.getY(i);
       const x=xr[0]+rx*u,y=yr[0]+ry*v,val=f(x,y),t=Math.min(1,shape(val-fmin)/(shape(fmax-fmin)||1));
       pos.setXYZ(i,wx(x),hgt(val),wz(y));
-      (t<.5?tmp.copy(lo).lerp(mid,t*2):tmp.copy(mid).lerp(hi,(t-.5)*2));
+      tmp.copy(lo).lerp(hi,t*.85);
       col.set([tmp.r,tmp.g,tmp.b],i*3);
     }
     geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();
@@ -96,9 +96,17 @@ export function surface3d(host,o){
     };
     g.userData.color=c=>m.color.set(c);return g};
   const trail=(color,max=400)=>{
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(max*3),3));geo.setDrawRange(0,0);
-    const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color,depthTest:false,transparent:true}));line.renderOrder=4;line.frustumCulled=false;scene.add(line);
-    return {line,set(pts){pts.slice(0,max).forEach((p,i)=>geo.attributes.position.setXYZ(i,p.x,p.y+.06,p.z));geo.attributes.position.needsUpdate=true;geo.setDrawRange(0,Math.min(pts.length,max))},color:c=>line.material.color.set(c)}};
+    const mk=(c,o)=>new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:o});
+    const tube=new THREE.Mesh(new THREE.BufferGeometry(),mk(color,1));tube.renderOrder=4;tube.frustumCulled=false;scene.add(tube);
+    const fgeo=new THREE.BufferGeometry();fgeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(max*3),3));fgeo.setDrawRange(0,0);
+    const floor=new THREE.Line(fgeo,new THREE.LineBasicMaterial({color,depthTest:false,transparent:true,opacity:.55}));floor.renderOrder=3;floor.frustumCulled=false;scene.add(floor);
+    return {set(pts){
+      pts=pts.slice(-max);tube.geometry.dispose();
+      if(pts.length<2){tube.geometry=new THREE.BufferGeometry();fgeo.setDrawRange(0,0);return}
+      const v=pts.map(p=>new THREE.Vector3(p.x,p.y+.1,p.z));
+      tube.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v,false,'centripetal'),Math.min(pts.length*2,700),.075,8,false);
+      pts.forEach((p,i)=>fgeo.attributes.position.setXYZ(i,p.x,.03,p.z));fgeo.attributes.position.needsUpdate=true;fgeo.setDrawRange(0,pts.length)},
+    color:c=>{tube.material.color.set(c);floor.material.color.set(c)}}};
   const dropLine=color=>{const geo=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3(0,1,0)]);const l=new THREE.Line(geo,new THREE.LineDashedMaterial({color,dashSize:.12,gapSize:.1,depthTest:false,transparent:true}));scene.add(l);
     l.userData.set=p=>{const a=geo.attributes.position;a.setXYZ(0,p.x,0.02,p.z);a.setXYZ(1,p.x,p.y,p.z);a.needsUpdate=true;l.computeLineDistances()};return l};
   return {THREE,P,k,cx,cy,setF(nf){f=nf;build()},recolor,build,camera,controls,ball,arrow,trail,dropLine,wx,wz,hgt,fx:()=>f};
