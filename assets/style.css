@@ -162,6 +162,7 @@ canvas{width:100%;height:auto;display:block;background:var(--canvas);border-radi
 .three{position:relative;width:100%;height:460px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 30%,var(--surface),var(--canvas));cursor:grab}
 .three:active{cursor:grabbing}
 .three canvas{width:100%!important;height:100%!important;border:0;border-radius:0;background:transparent}
-.three::after{content:"drag to rotate · scroll to zoom · click to place";position:absolute;left:14px;bottom:10px;font-size:11px;color:var(--mut);pointer-events:none}
+.three::after{content:"drag to rotate · scroll to zoom";position:absolute;left:14px;bottom:10px;font-size:11px;color:var(--mut);pointer-events:none}
 .more{font-size:13px;color:var(--mut);margin:14px 0 0}.more a{color:var(--mut);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}.more a:hover{color:var(--acc)}
 .ctl input[type=checkbox]{accent-color:var(--acc)}
+.three[data-pick]::after{content:"drag to rotate · scroll to zoom · click to place"}

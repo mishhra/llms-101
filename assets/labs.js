@@ -14,6 +14,8 @@ function bind(root,fn){const f=v=>(+v).toFixed(2).replace(/\.?0+$/,'');root.quer
 const val=(root,id)=>+root.querySelector('#'+id).value;
 const read=(root,h)=>root.querySelector('.read').innerHTML=h;
 
+export {css,col,alpha,cv,pos,line,arrow,txt,dot,slider,bind,val,read};
+
 export const labs={
 vec:{html:`<div class="lab"><h3>Lab · Adding vectors, dot product & cosine</h3><p class="hint">Drag the tips of <b class="c-acc">a</b> and <b class="c-org">b</b>. The <b class="c-grn">green arrow is the resultant a + b</b> (tip-to-tail: walk along a, then along b; the dashed sides complete the parallelogram). The <b class="c-red">red segment is the "shadow" of a on b</b>: how much of a points along b. The dot product equals |b| × that shadow.</p><canvas></canvas>
 <div class="ctl"><label><input type="checkbox" id="sum" checked> show resultant a + b</label><label><input type="checkbox" id="proj" checked> show shadow of a on b</label><button class="ghost" id="same">Make a ∥ b</button><button class="ghost" id="perp">Make a ⟂ b</button><button class="ghost" id="long">Make b 3× longer</button></div><div class="read"></div></div>`,
@@ -70,7 +72,7 @@ init(root,reg){const x=cv(root),F=[[v=>v*v,v=>2*v],[Math.sin,Math.cos],[v=>v**3-
   read(root,`<span>x=${X.toFixed(2)}</span><span>f(x)=${y.toFixed(2)}</span><span class="c-org">slope f′(x)=${m.toFixed(2)}</span><span>${Math.abs(m)<.15?'flat — a candidate minimum/maximum':m>0?'uphill → step left to go down':'downhill → step right to go down'}</span>`)}
  bind(root,draw);root.querySelector('#f').onchange=draw;reg(draw);draw()}},
 
-grad:{html:`<div class="lab"><h3>Lab · The gradient on a 3-D loss landscape</h3><p class="hint">The surface is the loss f(x, y) = x² + 3y². The <b>floor</b> holds the two parameters (x, y); the <b>height</b> is the loss. Drag to rotate, scroll to zoom, click the surface to move the ball. <b class="c-org">Orange</b> = uphill (the gradient), <b class="c-grn">green</b> = the way learning steps. The flat arrows on the floor show the same two directions in parameter space.</p><div class="three"></div><div class="ctl"><button id="roll">▶ Roll downhill</button><button class="ghost" id="rst">Reset ball</button><button class="ghost" id="top">Top view</button></div><div class="read"></div></div>`,
+grad:{html:`<div class="lab"><h3>Lab · The gradient on a 3-D loss landscape</h3><p class="hint">The surface is the loss f(x, y) = x² + 3y². The <b>floor</b> holds the two parameters (x, y); the <b>height</b> is the loss. Drag to rotate, scroll to zoom, click the surface to move the ball. <b class="c-org">Orange</b> = uphill (the gradient), <b class="c-grn">green</b> = the way learning steps. The flat arrows on the floor show the same two directions in parameter space.</p><div class="three" data-pick></div><div class="ctl"><button id="roll">▶ Roll downhill</button><button class="ghost" id="rst">Reset ball</button><button class="ghost" id="top">Top view</button></div><div class="read"></div></div>`,
 init(root,reg){import('./three-lab.js').then(({surface3d,palette})=>{
  const f=(x,y)=>x*x+3*y*y;let p=[-2.2,1.3],path=[],tm=null;
  const S=surface3d(root.querySelector('.three'),{f,xr:[-3,3],yr:[-3,3],height:4,onPick:(x,y)=>{clearInterval(tm);p=[Math.max(-3,Math.min(3,x)),Math.max(-3,Math.min(3,y))];path=[];upd()}});
@@ -120,7 +122,7 @@ init(root,reg){const x=cv(root,640,260);const nm=a=>{const s=a.reduce((u,v)=>u+v
  bind(root,draw);
  root.querySelector('#m').onclick=()=>{[0,1,2,3].forEach(i=>root.querySelector('#q'+i).value=root.querySelector('#p'+i).value);bind(root,draw);draw()};reg(draw);draw()}},
 
-gd:{html:`<div class="lab"><h3>Lab · Three optimisers racing down a narrow valley</h3><p class="hint">3-D loss surface of a long narrow valley (height is rescaled to fit). Press Run and watch <b class="c-acc">gradient descent</b>, <b class="c-org">momentum</b> and <b class="c-pur">Adam</b> start from the same point. Raise "valley steepness" to make plain descent zig-zag; push the learning rate up to see divergence. Click the surface to choose a new start.</p><div class="three"></div>
+gd:{html:`<div class="lab"><h3>Lab · Three optimisers racing down a narrow valley</h3><p class="hint">3-D loss surface of a long narrow valley (height is rescaled to fit). Press Run and watch <b class="c-acc">gradient descent</b>, <b class="c-org">momentum</b> and <b class="c-pur">Adam</b> start from the same point. Raise "valley steepness" to make plain descent zig-zag; push the learning rate up to see divergence. Click the surface to choose a new start.</p><div class="three" data-pick></div>
 <div class="ctl">${slider('lr','learning rate',.01,.6,.01,.12)}${slider('k','valley steepness',1,20,1,8)}</div>
 <div class="ctl"><button id="run">▶ Run</button><button class="ghost" id="clr">Reset</button><button class="ghost" id="top">Top view</button></div><div class="read"></div></div>`,
 init(root,reg){import('./three-lab.js').then(({surface3d,palette})=>{
@@ -165,7 +167,7 @@ init(root,reg){const x=cv(root,640,380),O=[x.W/2,x.H/2],U=46;
   root.querySelector('#tb').innerHTML=`<table class="tbl"><tr><th>#</th><th>word</th><th>dot product</th><th>cosine</th></tr>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.n}</td><td${mode==='dot'?' class="c-acc"':''}>${r.dot.toFixed(2)}</td><td${mode==='cos'?' class="c-acc"':''}>${r.cos.toFixed(3)}</td></tr>`).join('')}</table>`}
  sel.onchange=draw;root.querySelector('#m').onchange=draw;reg(draw);draw()}},
 
-fit:{html:`<div class="lab"><h3>Lab · Fit a line by gradient descent</h3><p class="hint">30 noisy points were generated from y = 3x + 2. The model is y&#770; = w·x + b. Drag w and b by hand to feel the loss (mean squared error), or press Step to let gradient descent do it. This is the project at the end of this topic, visualised. Below, the same problem as a 3-D <b>loss landscape</b>: the floor is every possible (w, b) pair, height is the loss, and the ball is your current line. Gradient descent rolls it to the bottom of the bowl.</p><canvas></canvas><div class="three" style="margin-top:14px"></div>
+fit:{html:`<div class="lab"><h3>Lab · Fit a line by gradient descent</h3><p class="hint">30 noisy points were generated from y = 3x + 2. The model is y&#770; = w·x + b. Drag w and b by hand to feel the loss (mean squared error), or press Step to let gradient descent do it. This is the project at the end of this topic, visualised. Below, the same problem as a 3-D <b>loss landscape</b>: the floor is every possible (w, b) pair, height is the loss, and the ball is your current line. Gradient descent rolls it to the bottom of the bowl.</p><canvas></canvas><div class="three" data-pick style="margin-top:14px"></div>
 <div class="ctl">${slider('w','w',-2,6,'any',0)}${slider('b','b',-2,5,'any',0)}${slider('lr','learning rate',.01,.6,.01,.1)}</div>
 <div class="ctl"><button id="step">Step</button><button id="run" class="ghost">Run 40 steps</button><button id="rst" class="ghost">Reset</button></div><div class="read"></div></div>`,
 init(root,reg){const x=cv(root,640,340);let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
