@@ -48,21 +48,27 @@
       "num": 5,
       "emoji": "🎛️",
       "title": "Post-training and fine-tuning",
-      "file": null
+      "file": "05-post-training.js",
+      "intuition": "05-post-training.intuition.js",
+      "summary": "What SFT, RLHF, DPO, RL with verifiable rewards, LoRA/QLoRA, quantization and distillation actually do, and how to choose between fine-tuning, prompting and RAG."
     },
     {
       "id": "prompting",
       "num": 6,
       "emoji": "💬",
       "title": "Prompting and structured outputs",
-      "file": null
+      "file": "06-prompting.js",
+      "intuition": "06-prompting.intuition.js",
+      "summary": "Building reliably around a probabilistic component: few-shot and chain-of-thought, structured outputs and constrained decoding, failure modes, prompt infrastructure, context engineering and multimodal inputs."
     },
     {
       "id": "tools-rag",
       "num": 7,
       "emoji": "🔎",
       "title": "Tool use and RAG",
-      "file": null
+      "file": "07-tools-rag.js",
+      "intuition": "07-tools-rag.intuition.js",
+      "summary": "Tool calling and retrieval that survive production: embeddings and vector search, chunking, hybrid search, reranking, query rewriting, caching, grounding and agentic RAG."
     },
     {
       "id": "agent-loops",
