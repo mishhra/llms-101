@@ -7,7 +7,7 @@ const saveProg=p=>localStorage.setItem(PKEY,JSON.stringify(p));
 const redraws=[];
 const cache={};
 let manifest,current=null,spy=null;
-const getMode=()=>localStorage.getItem('llm101.mode')||'deep';
+const getMode=()=>localStorage.getItem('llm101.mode')||'intuition';
 const pk=meta=>getMode()==='intuition'?meta.id+'~i':meta.id;
 const ck=meta=>pk(meta);
 
